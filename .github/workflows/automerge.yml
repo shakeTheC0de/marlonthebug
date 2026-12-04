@@ -1,0 +1,19 @@
+name: Auto-merge Dependabot
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+  checks: read
+  statuses: read
+  actions: read
+
+jobs:
+  automerge:
+    if: github.event.workflow_run.conclusion == 'success'
+    uses: shakeTheC0de/infra/.github/workflows/dependabot-automerge.yml@main
+    secrets: inherit
