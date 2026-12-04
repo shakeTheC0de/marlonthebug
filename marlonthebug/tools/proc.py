@@ -39,8 +39,12 @@ def _decode(data: bytes) -> str:
 
 def _terminate(proc: asyncio.subprocess.Process) -> None:
     if os.name == "posix":
-        with contextlib.suppress(ProcessLookupError, PermissionError, OSError):
-            os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
+        killpg = getattr(os, "killpg", None)
+        getpgid = getattr(os, "getpgid", None)
+        sigkill = getattr(signal, "SIGKILL", None)
+        if killpg is not None and getpgid is not None and sigkill is not None:
+            with contextlib.suppress(ProcessLookupError, PermissionError, OSError):
+                killpg(getpgid(proc.pid), sigkill)
     with contextlib.suppress(ProcessLookupError, OSError):
         proc.kill()
 
@@ -155,7 +159,10 @@ async def _run_pty(
 ) -> ProcessResult | None:
     """Run with a pseudo-terminal because some tools (commix) require a TTY."""
     assert pty is not None
-    master, slave = pty.openpty()
+    openpty = getattr(pty, "openpty", None)
+    if openpty is None:  # pragma: no cover - Windows has no pty support
+        return None
+    master, slave = openpty()
     try:
         proc = await asyncio.create_subprocess_exec(
             *command,

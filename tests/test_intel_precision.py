@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
@@ -232,7 +233,8 @@ def test_signing_roundtrip_and_tamper(tmp_path: Path) -> None:
     private_key = tmp_path / "signing.pem"
     public_key = tmp_path / "signing.pub"
     generate_keypair(private_key, public_key)
-    assert private_key.stat().st_mode & 0o777 == 0o600
+    if os.name == "posix":
+        assert private_key.stat().st_mode & 0o777 == 0o600
     assert len(public_key_fingerprint(public_key)) == 64
 
     bundle = tmp_path / "intel.json"
