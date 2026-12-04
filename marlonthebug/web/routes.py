@@ -59,6 +59,7 @@ def _safe_report_path(request: Request, report) -> Path:
         raise HTTPException(404, "Archivo de informe no encontrado")
     return path
 
+
 SEVERITIES = ["critical", "high", "medium", "low", "info"]
 STATUSES = ["open", "confirmed", "false_positive", "accepted", "remediated"]
 CATEGORIES = ["recon", "web", "api", "auth", "cloud", "cicd", "llm"]
