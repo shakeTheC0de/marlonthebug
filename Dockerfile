@@ -1,7 +1,7 @@
 # MarlonTheBug panel — self-contained image with PDF support through WeasyPrint.
 # The panel never mounts the Docker socket: tool execution is delegated to the
 # tools-runner service over the internal Compose network.
-FROM python:3.12-slim AS runtime
+FROM python:3.15-slim AS runtime
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
