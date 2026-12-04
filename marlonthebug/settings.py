@@ -292,6 +292,8 @@ def write_default_config(paths: AppPaths) -> Path:
             yaml.safe_dump(defaults, sort_keys=False, allow_unicode=True),
             encoding="utf-8",
         )
+        with contextlib.suppress(OSError):
+            paths.config_file.chmod(0o600)
     return paths.config_file
 
 
@@ -301,4 +303,6 @@ def save_settings(settings: AppSettings, paths: AppPaths) -> Path:
         yaml.safe_dump(settings.model_dump(mode="json"), sort_keys=False, allow_unicode=True),
         encoding="utf-8",
     )
+    with contextlib.suppress(OSError):
+        paths.config_file.chmod(0o600)
     return paths.config_file

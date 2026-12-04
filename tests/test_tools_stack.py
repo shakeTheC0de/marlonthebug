@@ -340,7 +340,8 @@ def test_backup_roundtrip(app_paths: AppPaths, tmp_path: Path) -> None:
     stats = restore_backup(archive, app_paths, force=True)
     assert stats["files"] >= 4
     assert report.read_text(encoding="utf-8") == "informe"
-    assert app_paths.token_path.read_text(encoding="utf-8") == "token"
+    # The panel token is intentionally excluded from backups and restores.
+    assert not app_paths.token_path.exists()
     connection = sqlite3.connect(app_paths.db_path)
     try:
         assert connection.execute("SELECT name FROM sample").fetchone()[0] == "before"

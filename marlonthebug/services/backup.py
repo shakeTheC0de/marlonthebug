@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import shutil
 import sqlite3
@@ -29,7 +30,7 @@ def create_backup(
     *,
     include_logs: bool = False,
 ) -> Path:
-    """Package the database, reports, configuration, feeds and panel token.
+    """Package the database, reports, configuration and feeds.
 
     The SQLite file is copied through the backup API so the archive is
     consistent even if the panel is running.
@@ -41,7 +42,7 @@ def create_backup(
         raise BackupError(f"El destino ya existe: {target}")
     if target.suffixes[-2:] != [".tar", ".gz"] and target.suffix != ".tgz":
         raise BackupError("El backup debe terminar en .tar.gz o .tgz")
-    target.parent.mkdir(parents=True, exist_ok=True)
+    target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
 
     with tempfile.TemporaryDirectory(prefix="mtb-backup-") as temp:
         staging = Path(temp) / "marlonthebug"
@@ -55,9 +56,6 @@ def create_backup(
             if source.exists():
                 shutil.copytree(source, staging / name, dirs_exist_ok=True)
                 file_count += _count_files(source)
-        if paths.token_path.exists():
-            shutil.copy2(paths.token_path, staging / paths.token_path.name)
-            file_count += 1
         if include_logs and paths.logs_dir.exists():
             shutil.copytree(paths.logs_dir, staging / "logs", dirs_exist_ok=True)
             file_count += _count_files(paths.logs_dir)
@@ -77,6 +75,8 @@ def create_backup(
         with tarfile.open(target, "w:gz") as archive:
             for item in sorted(staging.iterdir()):
                 archive.add(item, arcname=item.name, recursive=True)
+    with contextlib.suppress(OSError):
+        target.chmod(0o600)
     return target
 
 
@@ -114,7 +114,8 @@ def restore_backup(archive_path: Path, paths: AppPaths, *, force: bool = False) 
         paths.ensure()
         restored = 0
         for item in sorted(staging.iterdir()):
-            if item.name == MANIFEST_NAME:
+            if item.name in {MANIFEST_NAME, paths.token_path.name}:
+                # Never restore a panel token from an untrusted archive.
                 continue
             destination = paths.root / item.name
             if item.is_dir():

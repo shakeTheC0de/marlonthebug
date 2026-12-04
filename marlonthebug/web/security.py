@@ -7,6 +7,7 @@ import hashlib
 import hmac
 import logging
 import secrets
+from urllib.parse import unquote
 
 from fastapi import Request, Response
 
@@ -67,9 +68,15 @@ def safe_next(value: str | None, default: str = "/") -> str:
     """Only allow local redirects."""
     if not value:
         return default
-    if not value.startswith("/") or value.startswith("//"):
+    decoded = unquote(value)
+    if (
+        not decoded.startswith("/")
+        or decoded.startswith("//")
+        or "\\" in decoded
+        or any(ord(char) < 32 for char in decoded)
+    ):
         return default
-    return value
+    return decoded
 
 
 def client_ip(request: Request) -> str:

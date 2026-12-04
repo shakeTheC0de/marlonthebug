@@ -106,7 +106,7 @@ class ToolService:
         if not scope.is_url_allowed(target_url):
             guard.require(target_url)
         requested_url = target_url
-        resolved_url = await self._resolve_url(target_url)
+        resolved_url = await self._resolve_url(target_url, scope)
         if resolved_url != target_url:
             args = [item.replace(target_url, resolved_url) for item in args]
             target_url = resolved_url
@@ -424,17 +424,25 @@ class ToolService:
             reset_trace(token)
         return await self.repository.get_tool_run(run.id) or run
 
-    async def _resolve_url(self, url: str) -> str:
+    async def _resolve_url(self, url: str, scope: Any) -> str:
+        from urllib.parse import urljoin
+
         import httpx
 
         fallback = url
-        async with httpx.AsyncClient(timeout=8, verify=False, follow_redirects=True) as client:
+        async with httpx.AsyncClient(timeout=8, verify=False, follow_redirects=False) as client:
             for candidate in endpoint_candidates(url):
+                if not scope.is_url_allowed(candidate):
+                    continue
                 fallback = candidate
                 try:
                     response = await client.get(candidate)
                 except Exception:
                     continue
+                if response.is_redirect:
+                    location = response.headers.get("location")
+                    if location and not scope.is_url_allowed(urljoin(candidate, location)):
+                        continue
                 edge = is_edge_error(response) or any(
                     marker in response.text.lower()
                     for marker in ("ssl handshake failed", "cloudflare", "origin is unreachable")

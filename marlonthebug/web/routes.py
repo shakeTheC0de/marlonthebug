@@ -50,6 +50,15 @@ from marlonthebug.web.security import safe_next
 
 router = APIRouter()
 
+
+def _safe_report_path(request: Request, report) -> Path:
+    """Resolve a report path and reject anything outside the reports directory."""
+    root = get_paths(request).reports_dir.resolve()
+    path = Path(report.path).resolve()
+    if path != root and root not in path.parents:
+        raise HTTPException(404, "Archivo de informe no encontrado")
+    return path
+
 SEVERITIES = ["critical", "high", "medium", "low", "info"]
 STATUSES = ["open", "confirmed", "false_positive", "accepted", "remediated"]
 CATEGORIES = ["recon", "web", "api", "auth", "cloud", "cicd", "llm"]
@@ -939,7 +948,7 @@ async def report_detail(request: Request, report_id: str):
     report = await get_repo(request).get_report(report_id)
     if not report:
         raise HTTPException(404, "Informe no encontrado")
-    exists = Path(report.path).exists()
+    exists = _safe_report_path(request, report).exists()
     return await render(
         request,
         "report_detail.html",
@@ -953,7 +962,10 @@ async def report_detail(request: Request, report_id: str):
 @router.get("/reports/{report_id}/download")
 async def download_report(request: Request, report_id: str):
     report = await get_repo(request).get_report(report_id)
-    if not report or not Path(report.path).exists():
+    if not report:
+        raise HTTPException(404, "Archivo de informe no encontrado")
+    path = _safe_report_path(request, report)
+    if not path.exists():
         raise HTTPException(404, "Archivo de informe no encontrado")
     media = {
         "pdf": "application/pdf",
@@ -961,18 +973,20 @@ async def download_report(request: Request, report_id: str):
         "markdown": "text/markdown; charset=utf-8",
         "json": "application/json",
     }.get(report.format, "application/octet-stream")
-    return FileResponse(report.path, media_type=media, filename=report.filename)
+    return FileResponse(path, media_type=media, filename=report.filename)
 
 
 @router.get("/reports/{report_id}/preview")
 async def preview_report(request: Request, report_id: str):
     report = await get_repo(request).get_report(report_id)
-    if not report or not Path(report.path).exists():
+    if not report:
+        raise HTTPException(404, "Archivo de informe no encontrado")
+    path = _safe_report_path(request, report)
+    if not path.exists():
         raise HTTPException(404, "Archivo de informe no encontrado")
     if report.format == "pdf":
-        return FileResponse(report.path, media_type="application/pdf", headers={"Content-Disposition": "inline"})
+        return FileResponse(path, media_type="application/pdf", headers={"Content-Disposition": "inline"})
     if report.format in {"html", "markdown"}:
-        path = Path(report.path)
         if report.format == "markdown":
             import markdown as md
 
@@ -990,7 +1004,7 @@ async def delete_report(request: Request, report_id: str):
     repo = get_repo(request)
     report = await repo.get_report(report_id)
     if report:
-        path = Path(report.path)
+        path = _safe_report_path(request, report)
         if path.exists() and path.is_file():
             path.unlink(missing_ok=True)
         await repo.delete_report(report_id)
