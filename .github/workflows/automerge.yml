@@ -16,5 +16,5 @@ permissions:
 jobs:
   automerge:
     if: github.event.workflow_run.conclusion == 'success'
-    uses: shakeTheC0de/infra/.github/workflows/dependabot-automerge.yml@main
+    uses: shakeTheC0de/ci-public/.github/workflows/dependabot-automerge.yml@main
     secrets: inherit
