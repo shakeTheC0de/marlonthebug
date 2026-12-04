@@ -11,10 +11,12 @@ permissions:
   issues: write
   checks: read
   statuses: read
-  actions: read
+  actions: write
 
 jobs:
   automerge:
     if: github.event.workflow_run.conclusion == 'success'
+    with:
+      post_merge_workflows: "ci.yml"
     uses: shakeTheC0de/ci-public/.github/workflows/dependabot-automerge.yml@main
     secrets: inherit
