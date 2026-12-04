@@ -31,7 +31,7 @@ jobs:
         # with a clean disk, which matters for the KDE/Metasploit audit image.
         profile: ${{ fromJSON(github.event.inputs.profiles == 'privacy' && '["privacy"]' || github.event.inputs.profiles == 'audit' && '["audit"]' || '["privacy","audit"]') }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Free disk space
         uses: jlumbroso/free-disk-space@main
@@ -61,7 +61,7 @@ jobs:
         run: ls -lh distro/archiso/out || true
 
       - name: Upload ISO
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: mtb-${{ matrix.profile }}-iso
           path: |
